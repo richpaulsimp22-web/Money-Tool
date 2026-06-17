@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>💰 Money School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #FFF9F0; font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
+    button { transition: transform .1s, box-shadow .1s; }
+    button:active { transform: scale(.96) !important; }
+    @keyframes fallDown {
+      0%   { transform: translateY(0) rotate(0deg);      opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+const {
+  useState,
+  useEffect,
+  useRef
+} = React;
+
+// ── Colour tokens ──────────────────────────────────────────────
+const C = {
+  sky: "#FFF9F0",
+  sunYellow: "#FFD93D",
+  leafGreen: "#6BCB77",
+  coralRed: "#FF6B6B",
+  oceanBlue: "#4D96FF",
+  lavender: "#C77DFF",
+  cream: "#FFF3DC",
+  dark: "#2D2A32",
+  coinGold: "#F4C430",
+  piggyPink: "#FFB3C6",
+  white: "#FFFFFF"
+};
+const FONT = "'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif";
+const range = n => Array.from({
+  length: n
+});
+
+// ── Small shared components ────────────────────────────────────
+function Coins({
+  count,
+  size = 20
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 3,
+      justifyContent: "center"
+    }
+  }, range(count).map((_, i) => /*#__PURE__*/React.createElement("span", {
+    key: i,
+    style: {
+      fontSize: size
+    }
+  }, "🪙")));
+}
+function Bar({
+  label,
+  value,
+  max,
+  color,
+  emoji
+}) {
+  const pct = Math.max(0, Math.round(value / max * 100));
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 6,
+      marginBottom: 3
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 17
+    }
+  }, emoji), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontFamily: FONT,
+      fontWeight: 700,
+      fontSize: 14,
+      color: C.dark
+    }
+  }, label), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontFamily: FONT,
+      fontWeight: 800,
+      fontSize: 14,
+      color
+    }
+  }, "$", value)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#EEE",
+      borderRadius: 99,
+      height: 18,
+      overflow: "hidden"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: `${pct}%`,
+      height: "100%",
+      background: color,
+      borderRadius: 99,
+      transition: "width .6s cubic-bezier(.4,0,.2,1)"
+    }
+  })));
+}
+function BigBtn({
+  children,
+  onClick,
+  color = C.oceanBlue,
+  disabled = false
+}) {
+  return /*#__PURE__*/React.createElement("button", {
+    onClick: onClick,
+    disabled: disabled,
+    style: {
+      background: disabled ? "#CCC" : color,
+      color: C.white,
+      border: "none",
+      borderRadius: 20,
+      padding: "15px 40px",
+      fontSize: 19,
+      fontFamily: FONT,
+      fontWeight: 800,
+      cursor: disabled ? "default" : "pointer",
+      boxShadow: disabled ? "none" : `0 6px 0 ${color}99`,
+      letterSpacing: 0.3
+    },
+    onMouseDown: e => {
+      if (!disabled) e.currentTarget.style.transform = "translateY(4px)";
+    },
+    onMouseUp: e => {
+      if (!disabled) e.currentTarget.style.transform = "translateY(0)";
+    }
+  }, children);
+}
+function SavingsBar({
+  earned,
+  spent,
+  saved,
+  maxVal
+}) {
+  const max = maxVal || 75;
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: "100%",
+      maxWidth: 540,
+      background: "#FFF",
+      borderRadius: 16,
+      padding: "12px 16px 8px",
+      boxShadow: "0 2px 12px #0001",
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontFamily: FONT,
+      fontWeight: 800,
+      fontSize: 12,
+      margin: "0 0 8px",
+      color: "#999",
+      textAlign: "center",
+      letterSpacing: 1,
+      textTransform: "uppercase"
+    }
+  }, "My Money"), /*#__PURE__*/React.createElement(Bar, {
+    label: "Earned",
+    value: earned,
+    max: max,
+    color: "#6BCB77",
+    emoji: "💚"
+  }), /*#__PURE__*/React.createElement(Bar, {
+    label: "Spent",
+    value: spent,
+    max: max,
+    color: "#FF6B6B",
+    emoji: "🛍️"
+  }), /*#__PURE__*/React.createElement(Bar, {
+    label: "Saved",
+    value: saved,
+    max: max,
+    color: "#FFD93D",
+    emoji: "🐷"
+  }));
+}
+
+// ── SVG Illustrations ──────────────────────────────────────────
+function KidWaving() {
+  return /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 160 200",
+    width: 130,
+    height: 162
+  }, /*#__PURE__*/React.createElement("ellipse", {
+    cx: "80",
+    cy: "140",
+    rx: "35",
+    ry: "45",
+    fill: C.oceanBlue
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "80",
+    cy: "75",
+    r: "38",
+    fill: "#FDDCB5"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "68",
+    cy: "70",
+    r: "5",
+    fill: C.dark
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "92",
+    cy: "70",
+    r: "5",
+    fill: C.dark
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "70",
+    cy: "68",
+    r: "2",
+    fill: C.white
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "94",
+    cy: "68",
+    r: "2",
+    fill: C.white
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M65 87 Q80 100 95 87",
+    stroke: C.dark,
+    strokeWidth: "3",
+    fill: "none",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("ellipse", {
+    cx: "80",
+    cy: "43",
+    rx: "38",
+    ry: "15",
+    fill: "#5C3A1E"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "115",
+    y1: "120",
+    x2: "148",
+    y2: "88",
+    stroke: "#FDDCB5",
+    strokeWidth: "14",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "45",
+    y1: "120",
+    x2: "28",
+    y2: "148",
+    stroke: "#FDDCB5",
+    strokeWidth: "14",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "65",
+    y1: "182",
+    x2: "55",
+    y2: "200",
+    stroke: C.dark,
+    strokeWidth: "12",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "95",
+    y1: "182",
+    x2: "105",
+    y2: "200",
+    stroke: C.dark,
+    strokeWidth: "12",
+    strokeLinecap: "round"
+  }));
+}
+function PiggyBank({
+  coins = 0,
+  max = 10
+}) {
+  const filled = Math.min(coins, max);
+  return /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 180 160",
+    width: 150,
+    height: 130
+  }, /*#__PURE__*/React.createElement("ellipse", {
+    cx: "88",
+    cy: "100",
+    rx: "65",
+    ry: "52",
+    fill: C.piggyPink
+  }), /*#__PURE__*/React.createElement("ellipse", {
+    cx: "148",
+    cy: "110",
+    rx: "22",
+    ry: "18",
+    fill: "#FFB3C6"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "142",
+    cy: "108",
+    r: "4",
+    fill: "#CC9977"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "154",
+    cy: "108",
+    r: "4",
+    fill: "#CC9977"
+  }), /*#__PURE__*/React.createElement("ellipse", {
+    cx: "60",
+    cy: "55",
+    rx: "14",
+    ry: "18",
+    fill: C.piggyPink,
+    transform: "rotate(-15,60,55)"
+  }), /*#__PURE__*/React.createElement("ellipse", {
+    cx: "60",
+    cy: "55",
+    rx: "8",
+    ry: "11",
+    fill: "#FFB3C6",
+    transform: "rotate(-15,60,55)"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "100",
+    cy: "85",
+    r: "6",
+    fill: C.white
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "101",
+    cy: "85",
+    r: "3.5",
+    fill: C.dark
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "102",
+    cy: "84",
+    r: "1.5",
+    fill: C.white
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M28 90 Q10 75 20 60 Q30 45 20 35",
+    stroke: C.piggyPink,
+    strokeWidth: "5",
+    fill: "none",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "78",
+    y: "50",
+    width: "20",
+    height: "5",
+    rx: "2",
+    fill: "#E587A0"
+  }), range(filled).map((_, i) => /*#__PURE__*/React.createElement("text", {
+    key: i,
+    x: 62 + i % 5 * 16,
+    y: 132 - Math.floor(i / 5) * 16,
+    fontSize: "13"
+  }, "🪙")), [55, 75, 95, 115].map((x, i) => /*#__PURE__*/React.createElement("rect", {
+    key: i,
+    x: x,
+    y: 148,
+    width: 14,
+    height: 18,
+    rx: 6,
+    fill: C.piggyPink
+  })));
+}
+function Bike() {
+  return /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 200 150",
+    width: 170,
+    height: 125
+  }, /*#__PURE__*/React.createElement("circle", {
+    cx: "50",
+    cy: "105",
+    r: "38",
+    fill: "none",
+    stroke: C.oceanBlue,
+    strokeWidth: "8"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "150",
+    cy: "105",
+    r: "38",
+    fill: "none",
+    stroke: C.oceanBlue,
+    strokeWidth: "8"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "50",
+    y1: "105",
+    x2: "100",
+    y2: "60",
+    stroke: C.coralRed,
+    strokeWidth: "7",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "100",
+    y1: "60",
+    x2: "150",
+    y2: "105",
+    stroke: C.coralRed,
+    strokeWidth: "7",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "100",
+    y1: "60",
+    x2: "80",
+    y2: "105",
+    stroke: C.coralRed,
+    strokeWidth: "7",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "80",
+    y1: "105",
+    x2: "150",
+    y2: "105",
+    stroke: C.coralRed,
+    strokeWidth: "7",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "100",
+    y1: "60",
+    x2: "120",
+    y2: "45",
+    stroke: C.dark,
+    strokeWidth: "6",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "110",
+    y1: "40",
+    x2: "130",
+    y2: "40",
+    stroke: C.dark,
+    strokeWidth: "6",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "80",
+    y1: "60",
+    x2: "80",
+    y2: "75",
+    stroke: C.dark,
+    strokeWidth: "6",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "68",
+    y1: "60",
+    x2: "92",
+    y2: "60",
+    stroke: C.dark,
+    strokeWidth: "8",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "50",
+    cy: "105",
+    r: "6",
+    fill: C.sunYellow
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "150",
+    cy: "105",
+    r: "6",
+    fill: C.sunYellow
+  }));
+}
+function IceCream() {
+  return /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 100 140",
+    width: 72,
+    height: 100
+  }, /*#__PURE__*/React.createElement("circle", {
+    cx: "50",
+    cy: "55",
+    r: "36",
+    fill: C.coralRed
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "35",
+    cy: "45",
+    r: "28",
+    fill: "#FFB3C6"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "62",
+    cy: "40",
+    r: "25",
+    fill: C.sunYellow
+  }), /*#__PURE__*/React.createElement("polygon", {
+    points: "50,90 30,140 70,140",
+    fill: C.sunYellow
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "30",
+    y1: "140",
+    x2: "70",
+    y2: "140",
+    stroke: "#CC9977",
+    strokeWidth: "3"
+  }));
+}
+function CoolPen() {
+  return /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 60 180",
+    width: 44,
+    height: 132
+  }, /*#__PURE__*/React.createElement("rect", {
+    x: "22",
+    y: "10",
+    width: "16",
+    height: "130",
+    rx: "8",
+    fill: C.oceanBlue
+  }), /*#__PURE__*/React.createElement("polygon", {
+    points: "22,140 38,140 30,175",
+    fill: C.sunYellow
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "22",
+    y: "10",
+    width: "16",
+    height: "20",
+    rx: "8",
+    fill: C.lavender
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "24",
+    y: "30",
+    width: "12",
+    height: "4",
+    rx: "2",
+    fill: "#FFFFFF88"
+  }));
+}
+function SwimmingTrip() {
+  return /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 200 140",
+    width: 160,
+    height: 112
+  }, /*#__PURE__*/React.createElement("rect", {
+    x: "0",
+    y: "80",
+    width: "200",
+    height: "60",
+    fill: C.oceanBlue
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M0 80 Q25 70 50 80 Q75 90 100 80 Q125 70 150 80 Q175 90 200 80",
+    fill: "#FFFFFF55"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "160",
+    cy: "30",
+    r: "22",
+    fill: C.sunYellow
+  }), range(8).map((_, i) => /*#__PURE__*/React.createElement("line", {
+    key: i,
+    x1: "160",
+    y1: "30",
+    x2: 160 + Math.cos(i * 45 * Math.PI / 180) * 36,
+    y2: 30 + Math.sin(i * 45 * Math.PI / 180) * 36,
+    stroke: C.sunYellow,
+    strokeWidth: "4",
+    strokeLinecap: "round"
+  })), /*#__PURE__*/React.createElement("circle", {
+    cx: "70",
+    cy: "78",
+    r: "14",
+    fill: "#FDDCB5"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M56 85 Q70 110 84 85",
+    stroke: C.coralRed,
+    strokeWidth: "5",
+    fill: "none",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "56",
+    y1: "92",
+    x2: "30",
+    y2: "82",
+    stroke: "#FDDCB5",
+    strokeWidth: "7",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "84",
+    y1: "92",
+    x2: "110",
+    y2: "78",
+    stroke: "#FDDCB5",
+    strokeWidth: "7",
+    strokeLinecap: "round"
+  }));
+}
+function Trophy() {
+  return /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 120 140",
+    width: 96,
+    height: 112
+  }, /*#__PURE__*/React.createElement("rect", {
+    x: "40",
+    y: "115",
+    width: "40",
+    height: "12",
+    rx: "4",
+    fill: C.coinGold
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "30",
+    y: "127",
+    width: "60",
+    height: "10",
+    rx: "4",
+    fill: C.coinGold
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "52",
+    y: "95",
+    width: "16",
+    height: "22",
+    rx: "3",
+    fill: C.coinGold
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M20 20 L100 20 L90 80 Q60 100 30 80 Z",
+    fill: C.sunYellow
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M20 20 Q5 25 8 50 Q11 75 30 80",
+    stroke: C.coinGold,
+    strokeWidth: "8",
+    fill: "none"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M100 20 Q115 25 112 50 Q109 75 90 80",
+    stroke: C.coinGold,
+    strokeWidth: "8",
+    fill: "none"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "60",
+    y: "65",
+    textAnchor: "middle",
+    fontSize: "28"
+  }, "⭐"));
+}
+function Confetti({
+  active
+}) {
+  const pieces = useRef(range(40).map(() => ({
+    x: Math.random() * 100,
+    delay: Math.random() * 1.5,
+    dur: 1.5 + Math.random(),
+    color: [C.coralRed, C.sunYellow, C.leafGreen, C.oceanBlue, C.lavender][Math.floor(Math.random() * 5)],
+    shape: Math.random() > 0.5 ? "circle" : "rect",
+    size: 6 + Math.random() * 8
+  })));
+  if (!active) return null;
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "fixed",
+      inset: 0,
+      pointerEvents: "none",
+      overflow: "hidden",
+      zIndex: 100
+    }
+  }, pieces.current.map((p, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      position: "absolute",
+      left: `${p.x}%`,
+      top: -20,
+      width: p.size,
+      height: p.size,
+      background: p.color,
+      borderRadius: p.shape === "circle" ? "50%" : 2,
+      animation: `fallDown ${p.dur}s ${p.delay}s ease-in infinite`
+    }
+  })));
+}
+
+// ── Main App ───────────────────────────────────────────────────
+function MoneyLesson() {
+  const [page, setPage] = useState(0);
+  const [name, setName] = useState("");
+  const [job, setJob] = useState(null);
+  const [choices, setChoices] = useState([]);
+  const [weekIdx, setWeekIdx] = useState(0);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const INCOME = 25;
+  const EXPENSES = 15;
+  const LEFTOVER = 10;
+  const WEEKS = 3;
+  const weekOptions = [{
+    id: "pen",
+    label: "Buy a Cool Pen",
+    cost: 5,
+    icon: /*#__PURE__*/React.createElement(CoolPen, null),
+    emoji: "✏️"
+  }, {
+    id: "icecream",
+    label: "Buy Ice Cream",
+    cost: 8,
+    icon: /*#__PURE__*/React.createElement(IceCream, null),
+    emoji: "🍦"
+  }, {
+    id: "save",
+    label: "Save It All!",
+    cost: 0,
+    icon: /*#__PURE__*/React.createElement(PiggyBank, {
+      coins: 3
+    }),
+    emoji: "🐷"
+  }];
+  const jobs = [{
+    id: "rubbish",
+    label: "Collect Rubbish",
+    emoji: "🗑️"
+  }, {
+    id: "books",
+    label: "Tidy Book Corner",
+    emoji: "📚"
+  }, {
+    id: "playground",
+    label: "Playground Helper",
+    emoji: "🛝"
+  }];
+  const totalSaved = choices.reduce((acc, c) => {
+    const opt = weekOptions.find(o => o.id === c);
+    return acc + (LEFTOVER - (opt?.cost || 0));
+  }, 0);
+  const totalSpent = choices.reduce((acc, c) => {
+    const opt = weekOptions.find(o => o.id === c);
+    return acc + (opt?.cost || 0);
+  }, 0);
+  const smartSaved = LEFTOVER * WEEKS; // $30
+  const spendSaved = (LEFTOVER - 8) * WEEKS; // $6
+
+  function next() {
+    setPage(p => p + 1);
+  }
+  function handleWeekChoice(id) {
+    setChoices(prev => [...prev, id]);
+    if (weekIdx + 1 < WEEKS) {
+      setWeekIdx(w => w + 1);
+    } else {
+      next();
+    }
+  }
+  useEffect(() => {
+    if (page === 9) {
+      setShowConfetti(true);
+      const t = setTimeout(() => setShowConfetti(false), 5000);
+      return () => clearTimeout(t);
+    }
+  }, [page]);
+  function restart() {
+    setPage(0);
+    setName("");
+    setJob(null);
+    setChoices([]);
+    setWeekIdx(0);
+  }
+  const showBar = page >= 2 && page <= 6;
+  const pageStyle = {
+    minHeight: "100vh",
+    background: C.sky,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    fontFamily: FONT,
+    padding: "24px 16px 40px",
+    boxSizing: "border-box"
+  };
+  const cardStyle = {
+    background: C.white,
+    borderRadius: 28,
+    padding: "26px 22px 30px",
+    width: "100%",
+    maxWidth: 540,
+    boxShadow: "0 8px 32px #0001",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 16,
+    marginTop: 10
+  };
+  const titleStyle = {
+    fontSize: 27,
+    fontWeight: 800,
+    color: C.dark,
+    textAlign: "center",
+    lineHeight: 1.25,
+    margin: 0,
+    fontFamily: FONT
+  };
+  const bodyStyle = {
+    fontSize: 18,
+    fontWeight: 600,
+    color: C.dark,
+    textAlign: "center",
+    lineHeight: 1.55,
+    margin: 0,
+    fontFamily: FONT
+  };
+  const TOTAL_PAGES = 10;
+  const pages = [
+  /*#__PURE__*/
+  // 0 — Name
+  React.createElement("div", {
+    key: "p0",
+    style: pageStyle
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...cardStyle,
+      background: C.sunYellow
+    }
+  }, /*#__PURE__*/React.createElement("h1", {
+    style: {
+      ...titleStyle,
+      fontSize: 32
+    }
+  }, "💰 Money School"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      ...bodyStyle,
+      fontSize: 19
+    }
+  }, "Let's learn about money!"), /*#__PURE__*/React.createElement(KidWaving, null), /*#__PURE__*/React.createElement("p", {
+    style: {
+      ...bodyStyle,
+      fontSize: 17
+    }
+  }, "What is your name?"), /*#__PURE__*/React.createElement("input", {
+    value: name,
+    onChange: e => setName(e.target.value),
+    placeholder: "Type your name...",
+    style: {
+      fontSize: 19,
+      padding: "12px 18px",
+      borderRadius: 14,
+      border: `3px solid ${C.oceanBlue}`,
+      width: "85%",
+      textAlign: "center",
+      fontFamily: FONT,
+      fontWeight: 700,
+      color: C.dark,
+      outline: "none",
+      background: C.white
+    }
+  }), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: next,
+    disabled: !name.trim(),
+    color: C.oceanBlue
+  }, "Let's Go! 🚀"))),
+  /*#__PURE__*/
+  // 1 — Pick a job
+  React.createElement("div", {
+    key: "p1",
+    style: pageStyle
+  }, /*#__PURE__*/React.createElement("div", {
+    style: cardStyle
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: titleStyle
+  }, "Hi ", name, "! 👋"), /*#__PURE__*/React.createElement("p", {
+    style: bodyStyle
+  }, "Pick a school job!"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      gap: 11,
+      width: "100%"
+    }
+  }, jobs.map(j => /*#__PURE__*/React.createElement("button", {
+    key: j.id,
+    onClick: () => setJob(j.id),
+    style: {
+      background: job === j.id ? C.leafGreen : C.cream,
+      border: `3px solid ${job === j.id ? C.leafGreen : "#DDD"}`,
+      borderRadius: 15,
+      padding: "13px 18px",
+      fontSize: 17,
+      fontWeight: 700,
+      fontFamily: FONT,
+      cursor: "pointer",
+      color: C.dark,
+      display: "flex",
+      alignItems: "center",
+      gap: 11,
+      transition: "background .2s, border .2s"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 28
+    }
+  }, j.emoji), " ", j.label))), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: next,
+    disabled: !job,
+    color: C.leafGreen
+  }, "Next ➡️"))),
+  /*#__PURE__*/
+  // 2 — You earn money
+  React.createElement("div", {
+    key: "p2",
+    style: pageStyle
+  }, showBar && /*#__PURE__*/React.createElement(SavingsBar, {
+    earned: INCOME,
+    spent: EXPENSES,
+    saved: 0,
+    maxVal: INCOME * WEEKS
+  }), /*#__PURE__*/React.createElement("div", {
+    style: cardStyle
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: titleStyle
+  }, "You Earn Money! 🎉"), /*#__PURE__*/React.createElement("p", {
+    style: bodyStyle
+  }, "Every week you earn ", /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: C.leafGreen
+    }
+  }, "$25"), " for your school job!"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: C.cream,
+      borderRadius: 14,
+      padding: "14px 18px",
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      ...bodyStyle,
+      marginBottom: 7,
+      fontSize: 14
+    }
+  }, "Your $25 earnings:"), /*#__PURE__*/React.createElement(Coins, {
+    count: 25,
+    size: 19
+  })), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: next,
+    color: C.leafGreen
+  }, "Next ➡️"))),
+  /*#__PURE__*/
+  // 3 — Pay needs first
+  React.createElement("div", {
+    key: "p3",
+    style: pageStyle
+  }, showBar && /*#__PURE__*/React.createElement(SavingsBar, {
+    earned: INCOME,
+    spent: EXPENSES,
+    saved: 0,
+    maxVal: INCOME * WEEKS
+  }), /*#__PURE__*/React.createElement("div", {
+    style: cardStyle
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: titleStyle
+  }, "First: Pay for Needs"), /*#__PURE__*/React.createElement("p", {
+    style: bodyStyle
+  }, "School lunch costs ", /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: C.coralRed
+    }
+  }, "$15"), " every week."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 14,
+      alignItems: "center",
+      flexWrap: "wrap",
+      justifyContent: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 700,
+      color: "#888",
+      marginBottom: 3,
+      fontFamily: FONT
+    }
+  }, "EARNED"), /*#__PURE__*/React.createElement(Coins, {
+    count: 10,
+    size: 18
+  }), /*#__PURE__*/React.createElement(Coins, {
+    count: 10,
+    size: 18
+  }), /*#__PURE__*/React.createElement(Coins, {
+    count: 5,
+    size: 18
+  })), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 32
+    }
+  }, "➖"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 700,
+      color: "#888",
+      marginBottom: 3,
+      fontFamily: FONT
+    }
+  }, "LUNCH"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 36
+    }
+  }, "🥪"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 19,
+      fontWeight: 800,
+      color: C.coralRed,
+      fontFamily: FONT
+    }
+  }, "$15")), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 32
+    }
+  }, "═"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 700,
+      color: "#888",
+      marginBottom: 3,
+      fontFamily: FONT
+    }
+  }, "LEFT"), /*#__PURE__*/React.createElement(Coins, {
+    count: 10,
+    size: 18
+  }), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 19,
+      fontWeight: 800,
+      color: C.leafGreen,
+      fontFamily: FONT
+    }
+  }, "$10"))), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: next,
+    color: C.oceanBlue
+  }, "Next ➡️"))),
+  /*#__PURE__*/
+  // 4 — $10 left
+  React.createElement("div", {
+    key: "p4",
+    style: pageStyle
+  }, showBar && /*#__PURE__*/React.createElement(SavingsBar, {
+    earned: INCOME,
+    spent: EXPENSES,
+    saved: LEFTOVER,
+    maxVal: INCOME * WEEKS
+  }), /*#__PURE__*/React.createElement("div", {
+    style: cardStyle
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: titleStyle
+  }, "You Have $10 Left! 💚"), /*#__PURE__*/React.createElement("p", {
+    style: bodyStyle
+  }, "Every week after lunch you keep ", /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: C.leafGreen
+    }
+  }, "$10!")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      alignItems: "flex-end",
+      justifyContent: "center"
+    }
+  }, /*#__PURE__*/React.createElement(PiggyBank, {
+    coins: 4
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 28,
+      fontFamily: FONT,
+      fontWeight: 800
+    }
+  }, "+$10"), /*#__PURE__*/React.createElement("br", null), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 20,
+      fontFamily: FONT
+    }
+  }, "every week"))), /*#__PURE__*/React.createElement("p", {
+    style: {
+      ...bodyStyle,
+      fontSize: 15,
+      color: "#888"
+    }
+  }, "Now you must decide: spend it or save it?"), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: next,
+    color: C.lavender
+  }, "Next ➡️"))),
+  /*#__PURE__*/
+  // 5 — Week choices
+  React.createElement("div", {
+    key: "p5",
+    style: pageStyle
+  }, showBar && /*#__PURE__*/React.createElement(SavingsBar, {
+    earned: INCOME * (weekIdx + 1),
+    spent: EXPENSES * (weekIdx + 1) + totalSpent,
+    saved: totalSaved,
+    maxVal: INCOME * WEEKS
+  }), /*#__PURE__*/React.createElement("div", {
+    style: cardStyle
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: titleStyle
+  }, "Week ", weekIdx + 1, " of ", WEEKS), weekIdx > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: C.cream,
+      borderRadius: 13,
+      padding: "9px 14px",
+      width: "100%",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      margin: 0,
+      fontSize: 14,
+      fontWeight: 700,
+      color: "#666",
+      fontFamily: FONT
+    }
+  }, "So far saved: ", /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: C.leafGreen
+    }
+  }, "$", totalSaved), " \xA0|\xA0 spent on treats: ", /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: C.coralRed
+    }
+  }, "$", totalSpent))), /*#__PURE__*/React.createElement("p", {
+    style: bodyStyle
+  }, "You have ", /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: C.leafGreen
+    }
+  }, "$10"), " this week!"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      ...bodyStyle,
+      fontSize: 15
+    }
+  }, "What do you want to do?"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      gap: 12,
+      width: "100%"
+    }
+  }, weekOptions.map(opt => /*#__PURE__*/React.createElement("button", {
+    key: opt.id,
+    onClick: () => handleWeekChoice(opt.id),
+    style: {
+      background: opt.id === "save" ? C.leafGreen + "22" : C.cream,
+      border: `3px solid ${opt.id === "save" ? C.leafGreen : "#DDD"}`,
+      borderRadius: 17,
+      padding: "13px 14px",
+      cursor: "pointer",
+      display: "flex",
+      alignItems: "center",
+      gap: 12,
+      fontFamily: FONT,
+      transition: "transform .1s"
+    },
+    onMouseEnter: e => e.currentTarget.style.transform = "scale(1.02)",
+    onMouseLeave: e => e.currentTarget.style.transform = "scale(1)"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 54,
+      display: "flex",
+      justifyContent: "center"
+    }
+  }, opt.icon), /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "left"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      margin: 0,
+      fontSize: 16,
+      fontWeight: 800,
+      color: C.dark,
+      fontFamily: FONT
+    }
+  }, opt.label), /*#__PURE__*/React.createElement("p", {
+    style: {
+      margin: 0,
+      fontSize: 13,
+      fontWeight: 700,
+      color: opt.cost === 0 ? C.leafGreen : C.coralRed,
+      fontFamily: FONT
+    }
+  }, opt.cost === 0 ? "Save $10 💚" : `Spend $${opt.cost} 🛍️ (keep $${LEFTOVER - opt.cost})`))))))),
+  /*#__PURE__*/
+  // 6 — Your results
+  React.createElement("div", {
+    key: "p6",
+    style: pageStyle
+  }, /*#__PURE__*/React.createElement("div", {
+    style: cardStyle
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: titleStyle
+  }, "Your 3-Week Results! 📊"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: C.cream,
+      borderRadius: 17,
+      padding: "16px 18px",
+      width: "100%",
+      display: "flex",
+      flexDirection: "column",
+      gap: 9
+    }
+  }, /*#__PURE__*/React.createElement(Bar, {
+    label: "Earned",
+    value: INCOME * WEEKS,
+    max: INCOME * WEEKS,
+    color: C.leafGreen,
+    emoji: "💚"
+  }), /*#__PURE__*/React.createElement(Bar, {
+    label: "Spent (needs+treats)",
+    value: EXPENSES * WEEKS + totalSpent,
+    max: INCOME * WEEKS,
+    color: C.coralRed,
+    emoji: "🛍️"
+  }), /*#__PURE__*/React.createElement(Bar, {
+    label: "Saved",
+    value: totalSaved,
+    max: INCOME * WEEKS,
+    color: C.sunYellow,
+    emoji: "🐷"
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center"
+    }
+  }, totalSaved >= 25 ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Bike, null), /*#__PURE__*/React.createElement("p", {
+    style: {
+      ...bodyStyle,
+      color: C.leafGreen,
+      fontSize: 19
+    }
+  }, "You saved ", /*#__PURE__*/React.createElement("b", null, "$", totalSaved), "! Enough for something BIG! 🎉")) : totalSaved >= 15 ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(SwimmingTrip, null), /*#__PURE__*/React.createElement("p", {
+    style: {
+      ...bodyStyle,
+      color: C.oceanBlue,
+      fontSize: 19
+    }
+  }, "You saved ", /*#__PURE__*/React.createElement("b", null, "$", totalSaved), "! Great start!")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 52
+    }
+  }, "🛍️"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      ...bodyStyle,
+      color: C.coralRed,
+      fontSize: 19
+    }
+  }, "You saved only ", /*#__PURE__*/React.createElement("b", null, "$", totalSaved), ". Lots went on treats!"))), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: next,
+    color: C.oceanBlue
+  }, "What if I played it smart? 🤔"))),
+  /*#__PURE__*/
+  // 7 — What if comparison
+  React.createElement("div", {
+    key: "p7",
+    style: pageStyle
+  }, /*#__PURE__*/React.createElement("div", {
+    style: cardStyle
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: titleStyle
+  }, "What Could Have Happened? 🔍"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      ...bodyStyle,
+      fontSize: 15
+    }
+  }, "Same 3 weeks. Same $10 left each week. Different choices!"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 9,
+      width: "100%",
+      justifyContent: "center",
+      flexWrap: "wrap"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 125,
+      background: C.leafGreen + "22",
+      border: `3px solid ${C.leafGreen}`,
+      borderRadius: 17,
+      padding: "13px 9px",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 800,
+      color: C.leafGreen,
+      margin: "0 0 7px",
+      fontFamily: FONT,
+      textTransform: "uppercase",
+      letterSpacing: 0.5
+    }
+  }, "Smart Saver"), /*#__PURE__*/React.createElement(PiggyBank, {
+    coins: 8,
+    max: 10
+  }), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 600,
+      color: "#555",
+      margin: "5px 0 1px",
+      fontFamily: FONT
+    }
+  }, "Saved all $10 each week"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 21,
+      fontWeight: 800,
+      color: C.leafGreen,
+      margin: 0,
+      fontFamily: FONT
+    }
+  }, "$", smartSaved), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#888",
+      margin: "3px 0 0",
+      fontFamily: FONT
+    }
+  }, "saved in 3 weeks"), /*#__PURE__*/React.createElement(Bike, null), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 11,
+      fontWeight: 700,
+      color: C.leafGreen,
+      margin: "3px 0 0",
+      fontFamily: FONT
+    }
+  }, "New bike! 🚴")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 125,
+      background: C.oceanBlue + "18",
+      border: `3px solid ${C.oceanBlue}`,
+      borderRadius: 17,
+      padding: "13px 9px",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 800,
+      color: C.oceanBlue,
+      margin: "0 0 7px",
+      fontFamily: FONT,
+      textTransform: "uppercase",
+      letterSpacing: 0.5
+    }
+  }, "You!"), /*#__PURE__*/React.createElement(PiggyBank, {
+    coins: Math.round(totalSaved / 30 * 10),
+    max: 10
+  }), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 600,
+      color: "#555",
+      margin: "5px 0 1px",
+      fontFamily: FONT
+    }
+  }, "Your actual choices"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 21,
+      fontWeight: 800,
+      color: C.oceanBlue,
+      margin: 0,
+      fontFamily: FONT
+    }
+  }, "$", totalSaved), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#888",
+      margin: "3px 0 0",
+      fontFamily: FONT
+    }
+  }, "saved in 3 weeks"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 44,
+      marginTop: 7
+    }
+  }, totalSaved >= 25 ? "🚴" : totalSaved >= 15 ? "🏊" : "🛍️"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 11,
+      fontWeight: 700,
+      color: C.oceanBlue,
+      margin: "3px 0 0",
+      fontFamily: FONT
+    }
+  }, totalSaved >= 25 ? "Amazing!" : totalSaved >= 15 ? "Good effort!" : "Try saving more!")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 125,
+      background: C.coralRed + "18",
+      border: `3px solid ${C.coralRed}`,
+      borderRadius: 17,
+      padding: "13px 9px",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 800,
+      color: C.coralRed,
+      margin: "0 0 7px",
+      fontFamily: FONT,
+      textTransform: "uppercase",
+      letterSpacing: 0.5
+    }
+  }, "Big Spender"), /*#__PURE__*/React.createElement(PiggyBank, {
+    coins: 1,
+    max: 10
+  }), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 600,
+      color: "#555",
+      margin: "5px 0 1px",
+      fontFamily: FONT
+    }
+  }, "Ice cream every week"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 21,
+      fontWeight: 800,
+      color: C.coralRed,
+      margin: 0,
+      fontFamily: FONT
+    }
+  }, "$", spendSaved), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 11,
+      fontWeight: 600,
+      color: "#888",
+      margin: "3px 0 0",
+      fontFamily: FONT
+    }
+  }, "saved in 3 weeks"), /*#__PURE__*/React.createElement(IceCream, null), /*#__PURE__*/React.createElement(IceCream, null), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 11,
+      fontWeight: 700,
+      color: C.coralRed,
+      margin: "3px 0 0",
+      fontFamily: FONT
+    }
+  }, "No big prizes 😔"))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: C.sunYellow + "66",
+      borderRadius: 15,
+      padding: "14px 16px",
+      textAlign: "center",
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 17,
+      fontWeight: 800,
+      color: C.dark,
+      margin: 0,
+      fontFamily: FONT
+    }
+  }, "Spend less than you earn."), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 14,
+      fontWeight: 600,
+      color: "#555",
+      margin: "5px 0 0",
+      fontFamily: FONT
+    }
+  }, "Your savings grow — and you can buy bigger things later!")), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: next,
+    color: C.leafGreen
+  }, "I get it! 🌟"))),
+  /*#__PURE__*/
+  // 8 — Big rule visual
+  React.createElement("div", {
+    key: "p8",
+    style: pageStyle
+  }, /*#__PURE__*/React.createElement("div", {
+    style: cardStyle
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: titleStyle
+  }, "The Big Rule 🌟"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 14,
+      width: "100%",
+      flexWrap: "wrap",
+      justifyContent: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 135,
+      background: C.coralRed + "22",
+      border: `3px solid ${C.coralRed}`,
+      borderRadius: 17,
+      padding: "13px 11px",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 13,
+      fontWeight: 800,
+      color: C.coralRed,
+      margin: "0 0 7px",
+      fontFamily: FONT
+    }
+  }, "SPENT IT ALL"), /*#__PURE__*/React.createElement(IceCream, null), /*#__PURE__*/React.createElement(IceCream, null), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 16,
+      fontWeight: 800,
+      color: C.coralRed,
+      marginTop: 7,
+      fontFamily: FONT
+    }
+  }, "$0 saved"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 600,
+      color: "#888",
+      fontFamily: FONT
+    }
+  }, "No big prizes")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 135,
+      background: C.leafGreen + "22",
+      border: `3px solid ${C.leafGreen}`,
+      borderRadius: 17,
+      padding: "13px 11px",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 13,
+      fontWeight: 800,
+      color: C.leafGreen,
+      margin: "0 0 7px",
+      fontFamily: FONT
+    }
+  }, "SAVED IT!"), /*#__PURE__*/React.createElement(Bike, null), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 16,
+      fontWeight: 800,
+      color: C.leafGreen,
+      marginTop: 7,
+      fontFamily: FONT
+    }
+  }, "$30 saved"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 600,
+      color: "#888",
+      fontFamily: FONT
+    }
+  }, "New bike! 🚴"))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: C.sunYellow + "55",
+      borderRadius: 15,
+      padding: "14px 18px",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 18,
+      fontWeight: 800,
+      color: C.dark,
+      margin: 0,
+      fontFamily: FONT
+    }
+  }, "Spend less than you earn."), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 14,
+      fontWeight: 600,
+      color: "#555",
+      margin: "5px 0 0",
+      fontFamily: FONT
+    }
+  }, "Savings grow. Bigger things become possible!")), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: next,
+    color: C.leafGreen
+  }, "Finish! 🎉"))),
+  /*#__PURE__*/
+  // 9 — Celebration
+  React.createElement("div", {
+    key: "p9",
+    style: {
+      ...pageStyle,
+      justifyContent: "center"
+    }
+  }, /*#__PURE__*/React.createElement(Confetti, {
+    active: showConfetti
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...cardStyle,
+      background: `linear-gradient(135deg, ${C.sunYellow}, ${C.coralRed})`,
+      gap: 20
+    }
+  }, /*#__PURE__*/React.createElement("h2", {
+    style: {
+      ...titleStyle,
+      color: C.white,
+      fontSize: 28
+    }
+  }, "🎉 Amazing, ", name, "! 🎉"), /*#__PURE__*/React.createElement(Trophy, null), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: C.white,
+      borderRadius: 18,
+      padding: "16px 22px",
+      textAlign: "center",
+      boxShadow: "0 4px 20px #0002"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 20,
+      fontWeight: 800,
+      color: C.dark,
+      margin: "0 0 3px",
+      fontFamily: FONT
+    }
+  }, "⭐ Live Below Your Means ⭐"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 15,
+      fontWeight: 600,
+      color: "#555",
+      margin: 0,
+      fontFamily: FONT
+    }
+  }, "Spend less than you earn."), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 15,
+      fontWeight: 600,
+      color: "#555",
+      margin: "3px 0 0",
+      fontFamily: FONT
+    }
+  }, "Save money for bigger things later!")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: C.white + "BB",
+      borderRadius: 13,
+      padding: "11px 16px",
+      textAlign: "center"
+    }
+  }, totalSaved >= 25 ? /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 16,
+      fontWeight: 700,
+      color: C.leafGreen,
+      margin: 0,
+      fontFamily: FONT
+    }
+  }, "You saved ", /*#__PURE__*/React.createElement("b", null, "$", totalSaved), " — super saver! 🏆") : totalSaved >= 15 ? /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 16,
+      fontWeight: 700,
+      color: C.oceanBlue,
+      margin: 0,
+      fontFamily: FONT
+    }
+  }, "You saved ", /*#__PURE__*/React.createElement("b", null, "$", totalSaved), " — good effort! Try for $30 next time!") : /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 16,
+      fontWeight: 700,
+      color: C.coralRed,
+      margin: 0,
+      fontFamily: FONT
+    }
+  }, "You saved ", /*#__PURE__*/React.createElement("b", null, "$", totalSaved), " — try saving all $10 next time! 💪")), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: restart,
+    color: C.dark
+  }, "Play Again! 🔄")))];
+  const pageToRender = Math.min(page, TOTAL_PAGES - 1);
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      maxWidth: 600,
+      margin: "0 auto"
+    }
+  }, page < 9 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 7,
+      justifyContent: "center",
+      paddingTop: 16
+    }
+  }, range(TOTAL_PAGES - 1).map((_, p) => /*#__PURE__*/React.createElement("div", {
+    key: p,
+    style: {
+      width: p === page ? 22 : 9,
+      height: 9,
+      borderRadius: 99,
+      background: p === page ? C.oceanBlue : p < page ? C.leafGreen : "#DDD",
+      transition: "width .3s, background .3s"
+    }
+  }))), pages[pageToRender]);
+}
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(/*#__PURE__*/React.createElement(MoneyLesson, null));
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(React.createElement(MoneyLesson, null));
+  </script>
+</body>
+</html>
